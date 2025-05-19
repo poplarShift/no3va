@@ -25,6 +25,14 @@ def diagnostic_plot(ds, fname):
 
 
 def load_calfile(cal_csv):
+    """Load calibration file (usually called SNA1909B.CAL or similar) and return
+    an xarray dataset with the following variables:
+    - ENO3: extinction coefficient for nitrate
+    - ESW_Tcal: extinction coefficient for seawater at calibration temperature
+    - T_ESW_cal: temperature at which ESW_Tcal was measured
+    - intensity_ref: reference intensity
+    - wavelength: wavelength in nm
+    """
     with open(cal_csv) as f:
         cal = StringIO(
             "".join([line for line in f.readlines() if line.startswith("E")])
@@ -49,6 +57,7 @@ def load_calfile(cal_csv):
 
 
 def merge_data(lightframes_ds, darkframes_ds, cal_csv):
+    """Merge light and dark frames (xarray datasets) and add calibration data."""
     if PLOT:
         diagnostic_plot(lightframes_ds, "log/lightframes.html")
 
@@ -80,12 +89,21 @@ def merge_data(lightframes_ds, darkframes_ds, cal_csv):
 
 
 def calc_absorbance(ds):
+    """Calculate absorbance from raw intensity.
+    Adds the following variables to the dataset in-place:
+    - absorbance_raw
+    - absorbance
+    - baseline
+    """
+    # Raw absorbance: log-scaled intensity, dark spectrum factored out.
     ds["absorbance_raw"] = -np.log10(
         (ds.intensity - ds.intensity_dark) / (ds.intensity_ref - ds.intensity_dark)
     )
     ds["absorbance_raw"].attrs.update(
         {"long_name": "Absorbance measured by instrument", "units": "1"}
     )
+
+    # Baseline: linear fit to absorbance in 240-260 nm wavelength range
     ds["baseline"] = (
         ["wavelength", "time"],
         get_baseline(ds["absorbance_raw"]),
@@ -99,6 +117,8 @@ def calc_absorbance(ds):
 
 
 def get_baseline(da):
+    """Calculate baseline absorbance by linear fit to absorbance in 240-260 nm wavelength range."""
+    assert da.name == "absorbance_raw", "Input data array must be called absorbance_raw"
     # fit in the 240-260 nm wavelength range
     da0 = da.sel(wavelength=slice(240, 260))
     A0 = np.c_[np.ones_like(da0["wavelength"]), da0["wavelength"]]
@@ -112,6 +132,17 @@ def get_baseline(da):
 
 
 def fit_spectra(ds):
+    """Fit spectra to get nitrate concentration.
+    Adds the following variables to the dataset in-place:
+    - absorbance_corrected
+    - absorbance_fit
+    - rmse_fit
+    - nitrate
+    - ASW_Tcal: absorbance at calibration temperature
+    - ASW_Tis: absorbance at in situ temperature
+    - ESW_Tis: extinction coefficient at in situ temperature
+    - ASE_Tis: absorbance spectrum expected due to seawater
+    """
 
     calc_absorbance_seawater_estimated(ds)
 
@@ -158,6 +189,11 @@ def fit_spectra(ds):
 
 
 def get_ASW(temp, wavelen):
+    """Calculate absorbance due to seawater.
+    Based on Sakamoto et al. 2009, doi:10.4319/lom.2009.7.132
+    Input arrays must be broadcastable:
+        temp: temperature in degrees Celsius
+        wavelen: wavelength in nm"""
     coefA = 1.1500276
     coefB = 0.02840
     coefC = -0.3101349
@@ -166,6 +202,12 @@ def get_ASW(temp, wavelen):
 
 
 def calc_absorbance_seawater_estimated(ds):
+    """Calculate absorbance due to seawater.
+    Adds the following variables to the dataset in-place:
+    - ASW_Tcal: absorbance at calibration temperature
+    - ASW_Tis: absorbance at in situ temperature
+    - ESW_Tis: extinction coefficient at in situ temperature
+    - ASE_Tis: absorbance spectrum expected due to seawater"""
 
     Tcal = 20  # calibration temperature
 
@@ -192,6 +234,10 @@ def calc_absorbance_seawater_estimated(ds):
         {"long_name": "Absorbance spectrum expected due to seawater"}
     )
 
-    return ds["ASE_Tis"]
-    # return salinity_mesh * ESW
-    # return np.zeros_like(ESW)
+
+def check_dataset(ds, vars):
+    """Check the dataset for dimensions and variables."""
+    assert ds.dims[0] == "time", "First dimension must be time"
+    assert ds.dims[1] == "wavelength", "Second dimension must be wavelength"
+    for v in vars:
+        assert v in ds.data_vars, f"Dataset must have {v} variable"
