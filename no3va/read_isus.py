@@ -1,10 +1,7 @@
 #!/bin/env python
 
-from io import StringIO
 import polars as pl
 import xarray as xr
-import numpy as np
-import holoviews as hv
 
 PLOT = False  #
 channel_names = [f"CHANNEL{i:03d}" for i in range(1, 257)]
