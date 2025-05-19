@@ -37,7 +37,7 @@ def load_calfile(cal_csv):
         cal = StringIO(
             "".join([line for line in f.readlines() if line.startswith("E")])
         )
-    return (
+    cal = (
         pl.read_csv(
             cal,
             has_header=False,
@@ -54,9 +54,13 @@ def load_calfile(cal_csv):
         .set_index("wavelength")
         .to_xarray()
     )
+    if PLOT:
+        diagnostic_plot(cal, "log/cal.html")
+
+    return cal
 
 
-def merge_data(lightframes_ds, darkframes_ds, cal_csv):
+def merge_data(lightframes_ds, darkframes_ds, cal):
     """Merge light and dark frames (xarray datasets) and add calibration data."""
     if PLOT:
         diagnostic_plot(lightframes_ds, "log/lightframes.html")
@@ -68,9 +72,6 @@ def merge_data(lightframes_ds, darkframes_ds, cal_csv):
         ["time", "wavelength"],
         darkframes_ds.sel(time=lightframes_ds.time, method="nearest").intensity.values,
     )
-    cal = load_calfile(cal_csv)
-    if PLOT:
-        diagnostic_plot(cal, "log/cal.html")
 
     lightframes_ds["wavelength"] = cal["wavelength"]
     lightframes_ds["wavelength"].attrs.update(
