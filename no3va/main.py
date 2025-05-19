@@ -128,7 +128,7 @@ def fit_spectra(ds):
 
     A = np.c_[np.ones_like(wavelengths), extinction_nitrate, wavelengths]
     xfit, res, rank, s = np.linalg.lstsq(
-        A, ds.absorbance_corrected.transpose("wavelength", "time"), rcond=None
+        A, ds.absorbance_corrected.transpose("wavelength", "time").values, rcond=None
     )
     ds["absorbance_fit"] = (
         ["wavelength", "time"],
