@@ -11,7 +11,7 @@ authors:
     email: "TODO"
 version: "0.1.0"
 date-released: "2026-12-11"
-license: "GPLv3"
+license: "GPL-3.0-or-later"
 repository-code: "https://github.com/poplarshift/no3va"
 keywords:
   - nitrate
