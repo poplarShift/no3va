@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "no3va"
+abstract: "Calculate nitrate concentration from SUNA/ISUS (spectrophotometer) data by using the Sakamoto et al. 2009 algorithm"
+type: software
+authors:
+  - family-names: "Randelhoff"
+    given-names: "Achim"
+    orcid: "https://orcid.org/0000-0001-7947-9090"
+    affiliation: "Akvaplan-niva"
+    email: "TODO"
+version: "0.1.0"
+date-released: "2026-12-11"
+license: "GPLv3"
+repository-code: "https://github.com/poplarshift/no3va"
+keywords:
+  - nitrate
+  - oceanography
+  - sensor calibration
+# Optional: cite an associated paper instead of / in addition to the software
+# preferred-citation:
+#   type: article
+#   authors:
+#     - family-names: "TODO"
+#       given-names: "TODO"
+#   title: "TODO"
+#   journal: "TODO"
+#   year: 2026
+#   doi: "TODO"
